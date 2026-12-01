@@ -247,6 +247,7 @@
     .method-badge.oven  { background: #fff3e0; color: #c8720a; border: 1px solid #f5c890; }
     .method-badge.grill { background: #3a1a06; color: #f5c890; border: 1px solid #6b3a1f; }
     .method-badge.stove { background: #eef4ec; color: #3f6b2a; border: 1px solid #b9d3a8; }
+    .method-badge.dessert { background: #fdf0f4; color: #9b3a5c; border: 1px solid #ecc2d1; }
 
     /* Extra step photos under the main photo */
     .recipe-gallery {
@@ -462,6 +463,7 @@
     <button class="method-btn" onclick="setMethod('oven')">🔥 Oven &amp; Air Fryer</button>
     <button class="method-btn" onclick="setMethod('stovetop')">🍲 Stovetop</button>
     <button class="method-btn grill-btn" onclick="setMethod('grill')">🪵 Charcoal Grill</button>
+    <button class="method-btn" onclick="setMethod('nobake')">🍮 No-Bake Desserts</button>
   </div>
 
   <div style="padding: 14px 16px 4px; color: #7a4010; font-size: 0.85rem; font-style: italic;">
@@ -968,6 +970,37 @@ const recipes = [
       "Rest 10 minutes off the heat. Slice and garnish with green onions. Drizzle any remaining warm glaze over the plate."
     ],
     note: "The glaze on charcoal heat creates a sticky, lacquered crust that you simply cannot replicate in an oven. Worth every minute."
+  },
+
+  // ── COOKIE PUDDING (NO-BAKE) ─────────────────
+  {
+    cookType: 'nobake',
+    emoji: '🍮',
+    cardTag: 'No-bake · 20 min + 4 hrs chill · 9x13 dish · Serves 12–15 · No bananas',
+    title: "Alabama Cookie Pudding (Banana Pudding, No Bananas)",
+    shopping: [
+      { group: "Cookies", items: ["2 bags (7.25 oz each) Pepperidge Farm Chessmen butter cookies (grab a 3rd bag if you want extra for the top)"] },
+      { group: "Dairy & Cold", items: ["8 oz block cream cheese (full fat, not the tub)","2 cups cold whole milk","1 tub (12 oz) Cool Whip, thawed in the fridge — or 2 cups heavy whipping cream"] },
+      { group: "Pantry", items: ["1 box (5.1 oz) INSTANT French vanilla pudding (big box, not the small one; not cook-and-serve)","1 can (14 oz) sweetened condensed milk","1 tsp pure vanilla extract","Pinch of salt","¼ cup powdered sugar (only if whipping your own cream)"] }
+    ],
+    ingredients: [
+      { group: "Pudding", items: ["1 box (5.1 oz) instant French vanilla pudding mix","2 cups cold whole milk"] },
+      { group: "Cream Cheese Layer", items: ["8 oz cream cheese, softened to room temp (about 1 hour out)","1 can (14 oz) sweetened condensed milk","1 tsp pure vanilla extract","Pinch of salt","12 oz Cool Whip, thawed (or 2 cups heavy cream whipped with ¼ cup powdered sugar)"] },
+      { group: "Layers", items: ["2 bags (7.25 oz) Pepperidge Farm Chessmen cookies"] }
+    ],
+    steps: [
+      "SOFTEN THE CREAM CHEESE: Set it on the counter about an hour ahead. Cold cream cheese makes lumps you can't beat out later.",
+      "MAKE THE PUDDING: Whisk the instant pudding mix with 2 cups COLD milk for 2 minutes until it starts to thicken. Let it sit 5 minutes to set.",
+      "BEAT THE CREAM CHEESE: With a hand mixer, beat the softened cream cheese alone until completely smooth, about 1 minute. Then beat in the sweetened condensed milk, vanilla and pinch of salt until silky.",
+      "COMBINE: Add the set pudding to the cream cheese mix and beat on low just until blended and smooth.",
+      "FOLD IN THE CLOUD: Gently fold in the Cool Whip with a spatula (don't beat it — folding keeps it light and fluffy). Save about 1 cup if you want a whipped topping on top.",
+      "LAYER 1: Line the bottom of a 9x13 dish with Chessmen cookies, pretty side down, edges touching.",
+      "LAYER 2: Spread half the pudding mixture over the cookies.",
+      "LAYER 3: Add another full layer of cookies, then spread the rest of the pudding mixture on top. Smooth it out.",
+      "TOP IT: Spread on the saved whipped topping (optional), then press whole Chessmen cookies on top, pretty side up, in neat rows. Crush 3 or 4 cookies and sprinkle the crumbs in the gaps.",
+      "CHILL: Cover and refrigerate at least 4 hours — overnight is best. The cookies soften into a cake-like layer. That's the magic."
+    ],
+    note: "Why it's so good: the cream cheese + condensed milk makes it rich and tangy like cheesecake, and the Chessmen soak up the pudding without going mushy like vanilla wafers can. WANT THE BANANA TASTE WITH NO BANANAS? Swap the French vanilla for INSTANT banana cream pudding. Other twists: Pepperidge Farm Milano cookies for a chocolate version, or a layer of strawberries. Keeps 3 days covered in the fridge. Top it with fresh cookies right before serving if you make it a day ahead so the top ones stay crisp. No oven, Ninja or grill needed."
   }
 
 ];
@@ -988,7 +1021,7 @@ function setMethod(m) {
 
   // update button styles
   document.querySelectorAll('.method-btn').forEach(btn => btn.classList.remove('active'));
-  const methods = ['all','oven','stovetop','grill'];
+  const methods = ['all','oven','stovetop','grill','nobake'];
   document.querySelectorAll('.method-btn')[methods.indexOf(m)].classList.add('active');
 
   renderCards();
@@ -1007,8 +1040,9 @@ function renderCards() {
     visible++;
     const isGrill = r.cookType === 'grill';
     const isStove = r.cookType === 'stovetop';
-    const badgeClass = isGrill ? 'method-badge grill' : isStove ? 'method-badge stove' : 'method-badge oven';
-    const badgeText = isGrill ? '🪵 Charcoal Grill' : isStove ? '🍲 Stovetop' : '🔥 Oven / Air Fryer';
+    const isNoBake = r.cookType === 'nobake';
+    const badgeClass = isGrill ? 'method-badge grill' : isStove ? 'method-badge stove' : isNoBake ? 'method-badge dessert' : 'method-badge oven';
+    const badgeText = isGrill ? '🪵 Charcoal Grill' : isStove ? '🍲 Stovetop' : isNoBake ? '🍮 No-Bake Dessert' : '🔥 Oven / Air Fryer';
     const cardClass = isGrill ? 'recipe-card grill' : 'recipe-card';
 
     const imgSection = r.image
