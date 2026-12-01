@@ -269,6 +269,7 @@
       box-shadow: 0 2px 8px rgba(92,46,0,0.12);
     }
     .recipe-gallery img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .gallery-hint { padding: 10px 16px 0; font-size: 0.8rem; color: #9b6530; font-style: italic; }
     .recipe-gallery figcaption { padding: 8px 10px; font-size: 0.78rem; color: #5c2e00; line-height: 1.4; }
 
     /* ── RECIPE DETAIL VIEW ── */
@@ -508,6 +509,11 @@ const recipes = [
     emoji: '🥩',
     cardTag: 'Oven · ~4.5 hrs · Dutch oven',
     image: '/images/chuck-roast.jpeg',
+    gallery: [
+      { src: '/images/chuck-roast-sear.jpeg', caption: 'Sear it hard on every side. That dark crust is the flavor.' },
+      { src: '/images/chuck-roast-pot.jpeg', caption: 'Back in the pot with onions, carrots, potatoes, broth and thyme, then into the oven low and slow.' },
+      { src: '/images/chuck-roast-plate.jpeg', caption: 'Fork-tender. Spoon the pan juices right over the top.' }
+    ],
     title: "Ultimate Slow Braised Beef Chuck Roast",
     shopping: [
       { group: "Meat",    items: ["3 to 4 lb beef chuck roast"] },
@@ -542,6 +548,11 @@ const recipes = [
     emoji: '🧀',
     cardTag: 'Oven · ~35 min · Stovetop + bake',
     image: '/images/mac-cheese.jpeg',
+    gallery: [
+      { src: '/images/mac-cheese-sauce.jpeg', caption: 'Melt the cheeses in low and slow until the sauce is silky.' },
+      { src: '/images/mac-cheese-panko.jpeg', caption: 'Buttery panko on top before it goes in the oven.' },
+      { src: '/images/mac-cheese-scoop.jpeg', caption: 'Bubbly, golden, and that cheese pull.' }
+    ],
     title: "Creamy Baked Mac and Cheese",
     shopping: [
       { group: "Dairy & Cheese", items: ["4 tbsp butter","3 cups whole milk","1 cup heavy cream","2 cups sharp cheddar, grated","1½ cups smoked gouda","1 cup mozzarella","½ cup parmesan (optional)"] },
@@ -572,6 +583,11 @@ const recipes = [
     emoji: '🦞',
     cardTag: 'Oven · ~45 min · Stovetop + bake',
     image: '/images/lobster-mac-cheese.jpeg',
+    gallery: [
+      { src: '/images/lobster-mac-poach.jpeg', caption: 'Lobster gently poached in garlic butter. Don\'t overcook it.' },
+      { src: '/images/lobster-mac-dish.jpeg', caption: 'Cavatappi in Gruyère sauce, lobster folded in, herb crust on top.' },
+      { src: '/images/lobster-mac-plate.jpeg', caption: 'Plated like a restaurant: extra lobster on top, chives and lemon.' }
+    ],
     title: "Decadent Butter-Poached Lobster Mac and Cheese",
     shopping: [
       { group: "Seafood", items: ["1 to 1½ lbs cooked lobster meat (claw & tail) or 4 lobster tails"] },
@@ -652,6 +668,11 @@ const recipes = [
     emoji: '🥩',
     cardTag: 'Charcoal Grill · ~3½–4½ hrs · Two-zone reverse sear · Serves 6–8',
     image: '/images/prime-rib-step6.jpeg',
+    gallery: [
+      { src: '/images/prime-rib-grill-indirect.jpeg', caption: 'Low and slow on the cool side of the coals.' },
+      { src: '/images/prime-rib-grill-sear.jpeg', caption: 'Reverse sear: right over the hot coals to finish the crust.' },
+      { src: '/images/prime-rib-grill-sliced.jpeg', caption: 'Edge-to-edge pink, with au jus on the side.' }
+    ],
     title: "Charcoal Reverse-Seared Prime Rib",
     grillSetup: "Two-zone fire: coals banked on one side, the roast on the cool side. Hold 250–275°F with the lid closed (vents about half open). Add 1–2 chunks of oak or cherry wood for a light smoke. Have extra lit coals ready for the sear.",
     calc: { label: 'Roast weight', unit: 'lb', min: 3, max: 15, step: 0.5, start: 6, pricePerUnit: 6.99, servingsPerUnit: [1, 1.5], minutesPerUnit: [30, 40], timeLabel: 'Indirect cook at 250–275°F', footnote: 'Grill temps drift, so trust the thermometer, not the clock.' },
@@ -689,7 +710,9 @@ const recipes = [
     image: '/images/seafood-gumbo.jpeg',
     gallery: [
       { src: '/images/seafood-gumbo-prep.jpeg', caption: 'Mise en place: everything chopped and measured BEFORE the roux starts.' },
-      { src: '/images/seafood-gumbo-roux.jpeg', caption: 'The target: a smooth, dark-chocolate roux. Black specks = burned, start over.' }
+      { src: '/images/seafood-gumbo-roux.jpeg', caption: 'The target: a smooth, dark-chocolate roux. Black specks = burned, start over.' },
+      { src: '/images/gumbo-trinity.jpeg', caption: 'The holy trinity: onion, bell pepper and celery hit the dark roux.' },
+      { src: '/images/gumbo-bowl.jpeg', caption: 'Rice in the middle, gumbo around it, filé at the table.' }
     ],
     title: "Dark Roux Gulf Seafood Gumbo (No Pork)",
     shopping: [
@@ -732,6 +755,11 @@ const recipes = [
     emoji: '🍖',
     cardTag: 'Air Roast · ~45 min · Ninja oven',
     image: '/images/ninja-air-ribs.jpeg',
+    gallery: [
+      { src: '/images/ninja-ribs-paste.jpeg', caption: 'Rub that flavor-bomb paste all over the ribs.' },
+      { src: '/images/ninja-ribs-airfryer.jpeg', caption: 'Into the Ninja on Air Roast.' },
+      { src: '/images/ninja-ribs-plate.jpeg', caption: 'Sticky, caramelized and falling off the bone.' }
+    ],
     title: "Ninja Air Roasted Flavor Bomb Ribs",
     shopping: [
       { group: "Meat",   items: ["Ribs (your choice of type and quantity)"] },
@@ -760,6 +788,11 @@ const recipes = [
     emoji: '🍷',
     cardTag: 'Oven · 3–3.5 hrs · Dutch oven',
     image: '/images/red-wine-short-ribs.jpeg',
+    gallery: [
+      { src: '/images/short-ribs-sear.jpeg', caption: 'Flour, sear, then build the pot with vegetables and tomato paste.' },
+      { src: '/images/short-ribs-wine.jpeg', caption: 'A whole bottle of red wine plus broth, thyme and rosemary.' },
+      { src: '/images/short-ribs-plate.jpeg', caption: 'Over creamy mashed potatoes with that red wine sauce.' }
+    ],
     title: "Red Wine-Braised Beef Short Ribs",
     shopping: [
       { group: "Meat",    items: ["4 lbs bone-in beef short ribs"] },
@@ -790,6 +823,11 @@ const recipes = [
     emoji: '✨',
     cardTag: 'Oven · 2.5–3 hrs · Skillet',
     image: '/images/sherry-glazed-ribs.jpeg',
+    gallery: [
+      { src: '/images/sherry-glaze-pan.jpeg', caption: 'Sherry glaze: garlic, ginger, honey and soy, simmered until syrupy.' },
+      { src: '/images/sherry-ribs-skillet.jpeg', caption: 'Brush the glaze on and let it lacquer.' },
+      { src: '/images/sherry-ribs-plate.jpeg', caption: 'Finish with green onions and extra glaze.' }
+    ],
     title: "Sherry-Glazed Beef Ribs",
     shopping: [
       { group: "Meat",    items: ["3–4 lbs beef back ribs or short ribs"] },
@@ -818,6 +856,11 @@ const recipes = [
     emoji: '🔥',
     cardTag: 'Charcoal Grill · 4–5 hrs · Two-zone indirect',
     image: '/images/chuck-roast-charcoal.jpeg',
+    gallery: [
+      { src: '/images/smoked-chuck-rub.jpeg', caption: 'Heavy salt and pepper rub. Bark is the goal.' },
+      { src: '/images/smoked-chuck-grill.jpeg', caption: 'Low and slow on hickory over charcoal.' },
+      { src: '/images/smoked-chuck-pulled.jpeg', caption: 'Wrapped in foil with butter and broth, then pulled.' }
+    ],
     title: "Charcoal Smoked Chuck Roast",
     grillSetup: "Use two-zone setup: pile all coals on one side. Place roast on the cool side. Target 275°F with the lid down. Add 2–3 chunks of hickory or oak wood at the start for smoke. Replenish coals every 90 minutes using the snake method or a chimney of fresh lit coals.",
     shopping: [
@@ -851,6 +894,12 @@ const recipes = [
     cookType: 'grill',
     emoji: '🧀',
     cardTag: 'Charcoal Grill · ~1.5 hrs · Cast iron indirect',
+    image: '/images/smoked-mac-hero.jpeg',
+    gallery: [
+      { src: '/images/smoked-mac-onto-grill.jpeg', caption: 'Cast iron goes on the cool side with apple or cherry wood.' },
+      { src: '/images/smoked-mac-scoop.jpeg', caption: 'Smoky, creamy and crispy on top.' },
+      { src: '/images/smoked-mac-plate.jpeg', caption: 'Perfect side for ribs and brisket.' }
+    ],
     title: "Charcoal Smoked Mac & Cheese",
     grillSetup: "Two-zone setup with coals on one side only. Target 325–350°F with the lid closed. Use 1–2 chunks of apple or cherry wood for a mild, sweet smoke that pairs beautifully with cheese. Too much smoke will overpower the cheese — less is more here.",
     shopping: [
@@ -882,6 +931,12 @@ const recipes = [
     cookType: 'grill',
     emoji: '🍖',
     cardTag: 'Charcoal Grill · 5–6 hrs · Low & slow indirect',
+    image: '/images/charcoal-ribs-hero.jpeg',
+    gallery: [
+      { src: '/images/charcoal-ribs-rub.jpeg', caption: 'Membrane off, rub on every side.' },
+      { src: '/images/charcoal-ribs-spritz.jpeg', caption: 'Spritz with apple juice and vinegar while they smoke.' },
+      { src: '/images/charcoal-ribs-glaze.jpeg', caption: 'Glaze at the end so it gets sticky, not burned.' }
+    ],
     title: "Charcoal Flavor Bomb Ribs",
     grillSetup: "Snake method: arrange charcoal in a C-shape or half-moon along the outside of the grill, 2 coals wide and 2 coals high. Light only one end. This burns slowly for 5+ hours and keeps a steady 225–250°F. Place 3–4 wood chunks evenly along the snake. Ribs go on the cool center of the grate.",
     shopping: [
@@ -915,6 +970,12 @@ const recipes = [
     cookType: 'grill',
     emoji: '🦴',
     cardTag: 'Charcoal Grill · 7–9 hrs · True low & slow',
+    image: '/images/smoked-short-ribs-hero.jpeg',
+    gallery: [
+      { src: '/images/smoked-short-ribs-rub.jpeg', caption: 'Texas style: equal salt and coarse black pepper.' },
+      { src: '/images/smoked-short-ribs-grill.jpeg', caption: 'Low and slow over post oak for 7 to 9 hours.' },
+      { src: '/images/smoked-short-ribs-slice.jpeg', caption: 'Jiggly, tender and smoke-ringed.' }
+    ],
     title: "Charcoal Smoked Beef Short Ribs",
     grillSetup: "Minion method: fill the charcoal basket or pile with unlit coals, then pour a small chimney of lit coals on top. This burns slowly and evenly for 8+ hours at 250°F. Use 3–4 chunks of post oak or hickory. These ribs need the full low-and-slow treatment — no shortcuts.",
     shopping: [
@@ -945,6 +1006,12 @@ const recipes = [
     cookType: 'grill',
     emoji: '✨',
     cardTag: 'Charcoal Grill · 3–4 hrs · Indirect + glaze finish',
+    image: '/images/charcoal-sherry-hero.jpeg',
+    gallery: [
+      { src: '/images/charcoal-sherry-indirect.jpeg', caption: 'Cherry wood smoke on the cool side first.' },
+      { src: '/images/charcoal-sherry-glaze.jpeg', caption: 'Glaze over the hot coals for 5 to 8 minutes. Watch it close.' },
+      { src: '/images/charcoal-sherry-plate.jpeg', caption: 'Sticky, smoky, and finished with green onions.' }
+    ],
     title: "Charcoal Sherry-Glazed Beef Ribs",
     grillSetup: "Two-zone setup: all coals on one side, ribs on the other. Start at 275°F for the cook, then open vents wide and move ribs directly over coals for the glaze caramelization at the end. Use 2 chunks of cherry wood — it pairs beautifully with the sherry and honey glaze.",
     shopping: [
@@ -978,6 +1045,11 @@ const recipes = [
     emoji: '🍮',
     cardTag: 'No-bake · 20 min + 4 hrs chill · 9x13 dish · Serves 12–15 · No bananas',
     image: '/images/cookie-pudding.jpeg',
+    gallery: [
+      { src: '/images/cookie-pudding-layer.jpeg', caption: 'Cookies, then the creamy pudding, then more cookies.' },
+      { src: '/images/cookie-pudding-mix.jpeg', caption: 'Cream cheese, condensed milk and pudding, then fold in the Cool Whip.' },
+      { src: '/images/cookie-pudding-serve.jpeg', caption: 'A scoop shows the cakey cookie layers. No bananas.' }
+    ],
     title: "Alabama Cookie Pudding (Banana Pudding, No Bananas)",
     shopping: [
       { group: "Cookies", items: ["2 bags (7.25 oz each) Pepperidge Farm Chessmen butter cookies (grab a 3rd bag if you want extra for the top)"] },
@@ -1099,7 +1171,7 @@ function showRecipe(index) {
   if (r.image) {
     heroBox.innerHTML = `<div class="recipe-hero"><img src="${r.image}" alt="${r.title}" /></div>`;
     if (r.gallery && r.gallery.length) {
-      heroBox.innerHTML += `<div class="recipe-gallery">` +
+      heroBox.innerHTML += `<div class="gallery-hint">👉 Swipe for more photos (${r.gallery.length})</div><div class="recipe-gallery">` +
         r.gallery.map(g => `<figure><img src="${g.src}" alt="${g.caption}" loading="lazy" /><figcaption>${g.caption}</figcaption></figure>`).join('') +
         `</div>`;
     }
