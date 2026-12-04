@@ -289,6 +289,17 @@
     .calc-box input[type=range] { width:100%; accent-color:#c8720a; }
     .calc-row { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-top:1px dashed #e8c99a; }
     .calc-row b { color:#3a1a00; text-align:right; }
+    .cost-intro { font-size:0.8rem; color:#9b6530; margin-bottom:8px; }
+    .cost-total { display:flex; justify-content:space-between; gap:10px; background:#5c2e00; color:#fdf6ee; border-radius:10px; padding:10px 14px; margin:10px 0 6px; }
+    .cost-total b { font-size:1.3rem; color:#fff; }
+    .cost-skip { display:flex; align-items:center; gap:8px; margin:8px 0 2px; font-size:0.8rem; }
+    .cost-toggle, .cost-reset { margin-top:8px; background:#c8720a; color:#fff; border:none; padding:8px 14px; border-radius:999px; font-family:inherit; font-size:0.8rem; cursor:pointer; }
+    .cost-reset { background:#9b6530; }
+    .cost-line span:first-child { flex:1; }
+    .cost-line i { color:#9b6530; font-size:0.75rem; }
+    .cost-line.skipped { opacity:0.4; text-decoration:line-through; }
+    .cost-in { white-space:nowrap; }
+    .cost-in input { width:68px; padding:4px; border:1px solid #e8c99a; border-radius:6px; font-family:inherit; font-size:16px; }
     .calc-foot { font-size:0.75rem; font-style:italic; color:#9b6530; margin-top:6px; }
     .grill-tip {
       background: #3a1a06;
@@ -1192,33 +1203,167 @@ function showRecipe(index) {
 }
 
 // ─────────────────────────────────────────────
-// CALCULATOR (optional per recipe: add a `calc` block)
-// calc: { label, unit, min, max, step, start, pricePerUnit,
-//         minutesPerUnit:[lo,hi], servingsPerUnit:[lo,hi], timeLabel, footnote }
+// COST SIMULATOR (every recipe): grocery cost before you cook
+// COSTS[title] = { serves:[min,max,start], main:{name,unit,min,max,step,start,price} | null,
+//                  items:[[name, price, 'p' if pantry staple]], note }
+// Prices are starting estimates for what the recipe USES, not store prices.
+// Edited prices are remembered on this phone (localStorage).
+// A recipe with a `calc` block uses calc's slider for its main item and adds the cook-time row.
 // ─────────────────────────────────────────────
+const P = 'p';
+const COSTS = {
+  "Ultimate Slow Braised Beef Chuck Roast": { serves: [4, 8, 6],
+    main: { name: 'Beef chuck roast', unit: 'lb', min: 3, max: 4, step: 0.5, start: 3.5, price: 7.49 },
+    items: [["1 large yellow onion", 1.00], ["4 cloves garlic", 0.40], ["4 carrots", 0.80], ["1 lb baby potatoes", 2.99], ["Fresh thyme", 2.49],
+      ["1 cup red wine (or more broth)", 3.00], ["1 cup beef broth", 0.75], ["Tomato paste, 2 tbsp", 0.50], ["Butter, 2 tbsp", 0.50],
+      ["Oil, Worcestershire, soy sauce", 0.90, P], ["Spices, salt, pepper, bay leaf", 1.20, P]] },
+
+  "Creamy Baked Mac and Cheese": { serves: [6, 10, 8], main: null,
+    items: [["Elbow macaroni, 1 lb", 1.29], ["Butter, 6 tbsp", 1.20], ["Whole milk, 3 cups", 1.10], ["Heavy cream, 1 cup", 2.49],
+      ["Sharp cheddar, 2 cups (8 oz block)", 3.49], ["Smoked gouda, 1½ cups", 4.99], ["Mozzarella, 1 cup", 2.25], ["Parmesan, ½ cup (optional)", 2.00],
+      ["Panko breadcrumbs, 1 cup", 1.25], ["Flour and spices", 0.60, P]] },
+
+  "Decadent Butter-Poached Lobster Mac and Cheese": { serves: [6, 10, 8],
+    main: { name: 'Lobster meat, claw & tail', unit: 'lb', min: 1, max: 1.5, step: 0.25, start: 1.25, price: 39.99 },
+    items: [["Cavatappi pasta, 1 lb", 1.49], ["Unsalted butter, 8 tbsp", 1.25], ["Whole milk, 2½ cups", 1.00], ["Heavy cream, 1 cup", 2.49],
+      ["Gruyère, 2 cups", 8.99], ["Sharp white cheddar or fontina, 1½ cups", 4.49], ["Parmesan, ¾ cup", 3.00], ["Cream cheese, 2 oz", 1.00],
+      ["Garlic + 1 shallot", 1.25], ["Fresh chives, thyme, ½ lemon", 2.50], ["Panko breadcrumbs, 1 cup", 1.25],
+      ["Flour, Dijon, spices", 1.25, P]],
+    note: 'Lobster is the big cost. This is a special-occasion dish.' },
+
+  "Steakhouse Garlic Butter Prime Rib": { serves: [6, 12, 8], main: 'calc', mainName: 'Bone-in rib roast',
+    items: [["Butter, 1 stick + 2 tbsp", 2.00], ["Garlic, 8+ cloves", 0.80], ["Fresh rosemary", 2.49], ["Fresh thyme", 2.49], ["1 shallot", 0.99],
+      ["Beef stock, 2 cups", 1.50], ["Red wine for the jus (optional)", 2.00], ["Oil, Dijon, Worcestershire, spices, salt", 1.50, P]] },
+
+  "Charcoal Reverse-Seared Prime Rib": { serves: [6, 12, 8], main: 'calc', mainName: 'Bone-in rib roast',
+    items: [["Butter, 1 stick + 2 tbsp", 2.00], ["Garlic, 8+ cloves", 0.80], ["Fresh rosemary", 2.49], ["Fresh thyme", 2.49], ["1 shallot", 0.99],
+      ["Beef stock, 2 cups", 1.50], ["Red wine for the jus (optional)", 2.00], ["Charcoal", 6.00], ["Oak or cherry wood chunks", 2.00],
+      ["Disposable foil pan", 1.50], ["Oil, Dijon, Worcestershire, spices, salt", 1.50, P]] },
+
+  "Dark Roux Gulf Seafood Gumbo (No Pork)": { serves: [8, 12, 10],
+    main: { name: 'Head-on shrimp (16–20 count)', unit: 'lb', min: 2.5, max: 4, step: 0.5, start: 3, price: 8.99 },
+    items: [["4 blue crabs (or 1 lb claws)", 12.00], ["Jumbo lump crab meat, 1 lb", 29.99], ["Fresh oysters, 1 pint", 16.99],
+      ["3 yellow onions", 3.00], ["2 green bell peppers", 2.00], ["Celery, 1 bunch", 1.99], ["Garlic, 2 heads", 1.50], ["Okra, 1 lb", 3.49],
+      ["Green onions, parsley, thyme, carrot, lemon", 5.56], ["Filé powder", 6.99], ["Long-grain white rice, 3 cups", 2.00],
+      ["Oil (1 cup) and flour for the roux", 1.90, P], ["Spices, bay leaves, hot sauce, Worcestershire", 3.00, P]],
+    note: 'Seafood is most of the cost. Feeds a crowd.' },
+
+  "Ninja Air Roasted Flavor Bomb Ribs": { serves: [2, 6, 4],
+    main: { name: 'Ribs (your choice)', unit: 'lb', min: 2, max: 6, step: 0.5, start: 3, price: 5.99 },
+    items: [["Garlic paste or minced garlic", 0.75], ["Olive oil, Worcestershire, soy sauce", 1.10, P], ["Brown sugar", 0.20, P],
+      ["Spices, salt, pepper", 0.60, P], ["Dijon and balsamic (optional)", 0.40, P]] },
+
+  "Red Wine-Braised Beef Short Ribs": { serves: [4, 8, 4],
+    main: { name: 'Bone-in beef short ribs', unit: 'lb', min: 3, max: 5, step: 0.5, start: 4, price: 9.99 },
+    items: [["Dry red wine, 1 bottle (750 ml)", 9.99], ["Beef broth, 4 cups", 2.99], ["2 onions", 2.00], ["2 carrots", 0.60], ["Celery", 1.99],
+      ["Garlic, 1 head", 0.75], ["Fresh thyme", 2.49], ["Fresh rosemary", 2.49], ["Tomato paste", 0.50], ["Flour, oil, spices, bay leaves", 1.00, P]] },
+
+  "Sherry-Glazed Beef Ribs": { serves: [3, 6, 4],
+    main: { name: 'Beef back ribs or short ribs', unit: 'lb', min: 3, max: 4, step: 0.5, start: 3.5, price: 7.99 },
+    items: [["Dry sherry, 1 cup", 3.50], ["Beef broth, ½ cup", 0.50], ["Honey, ¼ cup", 1.25], ["4 cloves garlic", 0.40], ["Fresh ginger", 0.50],
+      ["Green onions", 0.99], ["Soy sauce and Dijon", 0.60, P], ["Oil, salt, pepper", 0.30, P]] },
+
+  "Charcoal Smoked Chuck Roast": { serves: [4, 8, 6],
+    main: { name: 'Beef chuck roast', unit: 'lb', min: 3, max: 4, step: 0.5, start: 3.5, price: 7.49 },
+    items: [["Hickory or oak wood chunks", 3.00], ["Charcoal", 6.00], ["Disposable drip pan", 1.50], ["Apple juice for spritzing", 1.00],
+      ["Butter, 2 tbsp", 0.50], ["Beef broth, ½ cup", 0.50], ["Rub spices, salt, pepper", 1.00, P]] },
+
+  "Charcoal Smoked Mac & Cheese": { serves: [6, 10, 8], main: null,
+    items: [["Elbow macaroni, 1 lb", 1.29], ["Butter, 6 tbsp", 1.20], ["Whole milk, 3 cups", 1.10], ["Heavy cream, 1 cup", 2.49],
+      ["Sharp cheddar, 2 cups (8 oz block)", 3.49], ["Smoked gouda, 1½ cups", 4.99], ["Mozzarella, 1 cup", 2.25], ["Parmesan, ½ cup (optional)", 2.00],
+      ["Panko breadcrumbs, 1 cup", 1.25], ["Apple or cherry wood chunks", 2.00], ["Charcoal", 4.00], ["Disposable 9x13 pan", 1.50],
+      ["Flour and spices", 0.60, P]] },
+
+  "Charcoal Flavor Bomb Ribs": { serves: [3, 6, 4],
+    main: { name: 'Full rack of ribs', unit: 'lb', min: 2.5, max: 4, step: 0.5, start: 3, price: 5.99 },
+    items: [["BBQ sauce, ½ cup", 1.50], ["Apple juice for spritzing", 1.00], ["Hickory, cherry or peach wood chunks", 3.00], ["Charcoal (full snake)", 8.00],
+      ["Rub spices and brown sugar", 1.30, P], ["Apple cider vinegar", 0.20, P], ["Heavy-duty foil", 1.00, P]] },
+
+  "Charcoal Smoked Beef Short Ribs": { serves: [4, 8, 6],
+    main: { name: 'Bone-in beef plate short ribs', unit: 'lb', min: 4, max: 8, step: 0.5, start: 5, price: 10.99 },
+    items: [["Post oak or hickory wood chunks", 3.00], ["Charcoal (chimney + extra bag)", 12.00], ["Disposable drip pan", 1.50],
+      ["Kosher salt, coarse pepper, garlic powder", 1.20, P]],
+    note: 'A long cook, so charcoal is a real cost here.' },
+
+  "Charcoal Sherry-Glazed Beef Ribs": { serves: [3, 6, 4],
+    main: { name: 'Beef back ribs or short ribs', unit: 'lb', min: 3, max: 4, step: 0.5, start: 3.5, price: 7.99 },
+    items: [["Dry sherry, 1 cup", 3.50], ["Beef broth, ½ cup", 0.50], ["Honey, ¼ cup", 1.25], ["4 cloves garlic", 0.40], ["Fresh ginger", 0.50],
+      ["Green onions", 0.99], ["Cherry wood chunks", 2.00], ["Charcoal", 6.00], ["Soy sauce and Dijon", 0.60, P], ["Rub spices", 0.50, P]] },
+
+  "Alabama Cookie Pudding (Banana Pudding, No Bananas)": { serves: [12, 15, 12], main: null,
+    items: [["Chessmen butter cookies, 2 bags", 8.58], ["Cream cheese, 8 oz block", 2.49], ["Whole milk, 2 cups", 0.75], ["Cool Whip, 12 oz tub", 3.49],
+      ["Instant French vanilla pudding, 5.1 oz box", 2.49], ["Sweetened condensed milk, 14 oz can", 2.79], ["Vanilla extract and salt", 0.50, P]] },
+};
+
 function fmtHrs(min) { const h = Math.round(min / 30) / 2; return String(h); }
+function money(n) { return '$' + n.toFixed(2); }
+let costState = null;
+
 function renderCalc(r) {
   const box = document.getElementById('calc-box');
-  if (!r.calc) { box.innerHTML = ''; return; }
-  const c = r.calc;
-  box.innerHTML = `<div class="calc-box">
-    <strong class="calc-h">🧮 ${c.title || 'Cost & Cooking Calculator'}</strong>
-    <div>${c.label}: <b id="calc-val"></b></div>
-    <input type="range" id="calc-range" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.start}" oninput="updateCalc()" />
-    <div id="calc-out"></div>
-    ${c.footnote ? `<div class="calc-foot">${c.footnote}</div>` : ''}
+  const c = COSTS[r.title];
+  if (!c) { box.innerHTML = ''; costState = null; return; }
+  let main = c.main;
+  if (main === 'calc' && r.calc) {
+    const k = r.calc;
+    main = { name: c.mainName || k.label, unit: k.unit, min: k.min, max: k.max, step: k.step, start: k.start, price: k.pricePerUnit };
+  }
+  const saved = JSON.parse(localStorage.getItem('aks-cost-' + r.title) || 'null');
+  const base = [main ? main.price : null, ...c.items.map(i => i[1])];
+  costState = { r, c, main, base, prices: (saved && saved.length === base.length) ? saved : base.slice(), open: false,
+    skipPantry: localStorage.getItem('aks-skip-pantry') === '1' };
+  box.innerHTML = `<div class="calc-box cost-sim">
+    <strong class="calc-h">🧮 Cost Simulator</strong>
+    <div class="cost-intro">What a grocery run for this meal could cost. Move the sliders or tap "See and change prices" to use your store's prices.</div>
+    ${main ? `<div>${main.name}: <b id="cost-wval"></b></div>
+      <input type="range" id="cost-w" min="${main.min}" max="${main.max}" step="${main.step}" value="${main.start}" oninput="updateCost()" />` : ''}
+    <div>Servings: <b id="cost-sval"></b></div>
+    <input type="range" id="cost-s" min="${c.serves[0]}" max="${c.serves[1]}" step="1" value="${c.serves[2]}" oninput="updateCost()" />
+    <div class="cost-total"><div>Total<br><b id="cost-total"></b></div><div style="text-align:right">Per serving<br><b id="cost-per"></b></div></div>
+    <div id="cost-extra"></div>
+    <label class="cost-skip"><input type="checkbox" id="cost-skip" ${costState.skipPantry ? 'checked' : ''} onchange="costState.skipPantry=this.checked; localStorage.setItem('aks-skip-pantry', this.checked ? '1' : '0'); updateCost()" /> I already have pantry staples (spices, oil, flour)</label>
+    <button class="cost-toggle" onclick="costState.open=!costState.open; updateCost()" id="cost-tbtn"></button>
+    <div id="cost-items"></div>
+    <div class="calc-foot">Prices are starting estimates for what this recipe uses, not store prices. Your changes are saved on this phone.${c.note ? ' ' + c.note : ''}</div>
   </div>`;
-  updateCalc();
+  updateCost();
 }
-function updateCalc() {
-  const c = recipes[activeRecipe].calc;
-  const v = parseFloat(document.getElementById('calc-range').value);
-  document.getElementById('calc-val').textContent = v + ' ' + c.unit + (v === 1 ? '' : 's');
-  let rows = '';
-  if (c.pricePerUnit) rows += `<div class="calc-row"><span>Cost at $${c.pricePerUnit.toFixed(2)}/${c.unit}</span><b>$${(v * c.pricePerUnit).toFixed(2)}</b></div>`;
-  if (c.servingsPerUnit) rows += `<div class="calc-row"><span>Servings</span><b>${Math.floor(v * c.servingsPerUnit[0])}–${Math.ceil(v * c.servingsPerUnit[1])}</b></div>`;
-  if (c.minutesPerUnit) rows += `<div class="calc-row"><span>${c.timeLabel || 'Cook time'}</span><b>${fmtHrs(v * c.minutesPerUnit[0])}–${fmtHrs(v * c.minutesPerUnit[1])} hrs</b></div>`;
-  document.getElementById('calc-out').innerHTML = rows;
+
+function updateCost() {
+  const s = costState; if (!s) return;
+  const w = s.main ? parseFloat(document.getElementById('cost-w').value) : 0;
+  const serves = parseInt(document.getElementById('cost-s').value, 10);
+  if (s.main) document.getElementById('cost-wval').textContent = w + ' ' + s.main.unit;
+  document.getElementById('cost-sval').textContent = serves + ' people';
+  const lines = [];
+  if (s.main) lines.push({ i: 0, name: `${s.main.name} (${w} ${s.main.unit} @ ${money(s.prices[0])}/${s.main.unit})`, cost: w * s.prices[0], pantry: false });
+  s.c.items.forEach((it, j) => lines.push({ i: j + 1, name: it[0], cost: s.prices[j + 1], pantry: it[2] === P }));
+  const counted = lines.filter(l => !(l.pantry && s.skipPantry));
+  const total = counted.reduce((a, l) => a + l.cost, 0);
+  document.getElementById('cost-total').textContent = money(total);
+  document.getElementById('cost-per').textContent = money(total / serves);
+  let extra = '';
+  const k = s.r.calc;
+  if (k && k.minutesPerUnit && s.main) extra += `<div class="calc-row"><span>${k.timeLabel || 'Cook time'}</span><b>${fmtHrs(w * k.minutesPerUnit[0])}–${fmtHrs(w * k.minutesPerUnit[1])} hrs</b></div>`;
+  if (k && k.servingsPerUnit && s.main) extra += `<div class="calc-row"><span>This roast feeds about</span><b>${Math.floor(w * k.servingsPerUnit[0])}–${Math.ceil(w * k.servingsPerUnit[1])} people</b></div>`;
+  if (k && k.footnote) extra += `<div class="calc-foot">${k.footnote}</div>`;
+  document.getElementById('cost-extra').innerHTML = extra;
+  document.getElementById('cost-tbtn').textContent = s.open ? 'Hide prices' : `See and change prices (${lines.length} items)`;
+  document.getElementById('cost-items').innerHTML = !s.open ? '' :
+    lines.map(l => `<div class="calc-row cost-line${l.pantry && s.skipPantry ? ' skipped' : ''}"><span>${l.name}${l.pantry ? ' <i>(pantry)</i>' : ''}</span>
+      <span class="cost-in">$<input type="number" inputmode="decimal" step="0.05" min="0" value="${s.prices[l.i].toFixed(2)}" onchange="setCostPrice(${l.i}, this.value)" />${l.i === 0 ? '/' + s.main.unit : ''}</span></div>`).join('') +
+    `<button class="cost-reset" onclick="resetCost()">Reset to starting prices</button>`;
+}
+
+function setCostPrice(i, v) {
+  costState.prices[i] = Math.max(0, parseFloat(v) || 0);
+  localStorage.setItem('aks-cost-' + costState.r.title, JSON.stringify(costState.prices));
+  updateCost();
+}
+function resetCost() {
+  costState.prices = costState.base.slice();
+  localStorage.removeItem('aks-cost-' + costState.r.title);
+  updateCost();
 }
 
 // ─────────────────────────────────────────────
