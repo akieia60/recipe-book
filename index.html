@@ -586,6 +586,18 @@
       border-color: #6b3a1f;
     }
 
+    /* ── CATEGORY TABS ── */
+    .cat-filter {
+      background: #efe3d0;
+      border-bottom: 2px solid #c8720a;
+    }
+    .cat-btn {
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      min-height: 44px;
+    }
+    .cat-btn .cat-count { opacity: 0.7; font-size: 0.8rem; }
+
     /* ── HOME: RECIPE CARDS ── */
     #home-view { padding: 16px; }
 
@@ -1012,6 +1024,9 @@
 
 <!-- HOME VIEW -->
 <div id="home-view">
+
+  <!-- Category tabs -->
+  <div class="method-filter cat-filter" id="cat-bar" role="tablist" aria-label="Recipe categories"></div>
 
   <!-- Method filter bar -->
   <div class="method-filter">
@@ -3373,11 +3388,104 @@ const recipes = [
 ];
 
 // ─────────────────────────────────────────────
+// CATEGORY MAP (Phase 2 reorganization — one primary category per recipe)
+// ─────────────────────────────────────────────
+const CATS = {
+  "Ultimate Slow Braised Beef Chuck Roast": 'beef',
+  "Creamy Baked Mac and Cheese": 'sides',
+  "Decadent Butter-Poached Lobster Mac and Cheese": 'sides',
+  "Steakhouse Garlic Butter Prime Rib": 'beef',
+  "Charcoal Reverse-Seared Prime Rib": 'beef',
+  "Dark Roux Gulf Seafood Gumbo (No Pork)": 'seafood',
+  "Ninja Air Roasted Flavor Bomb Ribs": 'beef',
+  "Red Wine-Braised Beef Short Ribs": 'beef',
+  "Sherry-Glazed Beef Ribs": 'beef',
+  "Charcoal Smoked Chuck Roast": 'beef',
+  "Charcoal Smoked Mac & Cheese": 'sides',
+  "Charcoal Flavor Bomb Ribs": 'beef',
+  "Charcoal Smoked Beef Short Ribs": 'beef',
+  "Charcoal Sherry-Glazed Beef Ribs": 'beef',
+  "Alabama Cookie Pudding (Banana Pudding, No Bananas)": 'desserts',
+  "A.K.'s Shrimp and Grits with the Juice (No Pork)": 'seafood',
+  "Hot Honey Lemon Pepper Chicken Sliders": 'bites',
+  "Garlic Parmesan Wing Sauce": 'sauces',
+  "A.K.'s Garlic-Herb Lamb Chops": 'beef',
+  "A.K.'s Smothered Oxtails": 'beef',
+  "A.K.'s Crispy-Skin Steelhead Trout": 'seafood',
+  "Hot Honey Lemon Pepper Wings": 'sauces',
+  "Garlic Parmesan Wings": 'sauces',
+  "Jumbo Crab-Stuffed Salmon": 'seafood',
+  "A.K.'s Smothered Chicken Thighs": 'poultry',
+  "Blackened Chicken Breast with Cream Sauce": 'poultry',
+  "Brown Butter Whipped Potatoes": 'sides',
+  "Hot Honey Brussels Sprouts": 'veg',
+  "Smoked Turkey Collard Greens": 'veg',
+  "Creamy Garlic Parmesan Orzo": 'sides',
+  "Honey Butter Cornbread": 'sides',
+  "Southern Fried Cabbage with Smoked Turkey": 'veg',
+  "Crispy Smashed Potatoes with Garlic Herb Butter": 'sides',
+  "Steakhouse Creamed Spinach": 'veg',
+  "Cajun Dirty Rice": 'sides',
+  "Southern Peach Cobbler": 'desserts',
+  "Sweet Potato Pie": 'desserts',
+  "Lemon Icebox Pie": 'desserts',
+  "Red Velvet Cake with Cream Cheese Frosting": 'desserts',
+  "Bread Pudding with Vanilla Sauce": 'desserts',
+  "Strawberry Shortcake": 'desserts',
+  "Chicken and Dumplings": 'poultry',
+  "Restaurant Meatloaf with Brown Sugar Glaze": 'beef',
+  "Chicken Pot Pie": 'poultry',
+  "Garlic Butter Shrimp Scampi": 'seafood',
+  "Blackened Catfish with Remoulade": 'seafood',
+  "Salisbury Steak with Mushroom Gravy": 'beef',
+  "Million Dollar Spaghetti Bake": 'beef',
+  "Chicken Alfredo": 'poultry',
+  "Smothered Turkey Wings": 'poultry',
+  "Philly Steak Egg Rolls": 'bites',
+  "Seafood Egg Rolls": 'bites',
+  "Seafood Lasagna": 'seafood',
+  "Flamin' Hot Boudin Balls": 'bites',
+  "Red Velvet Cookie Butter Banana Pudding": 'desserts',
+  "Chopped Cheese Onion Rings": 'bites',
+  "Crispy Honey Soy Garlic Chicken": 'sauces',
+  "Steak Melt": 'bites',
+  "Dirty Rice Bombs": 'bites',
+  "Hashbrown Breakfast Sandwich": 'bites',
+  "Chicken Jalapeño Cheddar Egg Rolls": 'bites',
+  "Chopped Cheese Sandwich": 'bites',
+  "Chicken Jalapeño Onion Rings": 'bites',
+  "Garlic Parmesan Roasted Asparagus": 'veg',
+  "Asparagus with Hollandaise": 'veg',
+  "Basil, Mozzarella & Roasted Red Pepper Chicken": 'poultry',
+  "Chicken Parmesan": 'poultry',
+  "Cast-Iron Bone-In Ribeye with Garlic Butter": 'beef',
+  "Charcoal-Grilled Boneless Ribeye": 'beef',
+  "Ribeye with Creamy Mushroom Sauce": 'beef',
+  "A.K.'s Turkey Meatloaf": 'poultry',
+  "Butter-Poached Cod": 'seafood',
+  "Jumbo Lump Crab Cakes": 'seafood',
+  "A.K.'s Sweet Potatoes": 'sides'
+};
+const CAT_ORDER = [
+  { key: 'all', label: 'All', emoji: '🍽' },
+  { key: 'veg', label: 'Vegetables', emoji: '🥬' },
+  { key: 'sides', label: 'Side Dishes', emoji: '🥔' },
+  { key: 'sauces', label: 'Sauces', emoji: '🫙' },
+  { key: 'beef', label: 'Beef &amp; Steak', emoji: '🥩' },
+  { key: 'poultry', label: 'Poultry', emoji: '🍗' },
+  { key: 'seafood', label: 'Seafood', emoji: '🦐' },
+  { key: 'bites', label: 'Sandwiches &amp; Bites', emoji: '🥪' },
+  { key: 'desserts', label: 'Desserts', emoji: '🍰' }
+];
+
+
+// ─────────────────────────────────────────────
 // STATE
 // ─────────────────────────────────────────────
 let activeRecipe = null;
 let activeTab = 'shopping';
 let activeMethod = 'all';
+let activeCat = 'all';
 let searchQuery = '';
 let checkState = loadChecks();
 let stepState = loadSteps();
@@ -3686,6 +3794,29 @@ function submitCookbook(form) {
 // ─────────────────────────────────────────────
 // METHOD FILTER
 // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// CATEGORY TABS
+// ─────────────────────────────────────────────
+function buildCatBar() {
+  const bar = document.getElementById('cat-bar');
+  if (!bar) return;
+  const counts = {};
+  recipes.forEach(r => { const c = CATS[r.title]; if (c) counts[c] = (counts[c] || 0) + 1; });
+  let html = '';
+  CAT_ORDER.forEach(c => {
+    const n = c.key === 'all' ? recipes.length : (counts[c.key] || 0);
+    const cls = activeCat === c.key ? 'method-btn cat-btn active' : 'method-btn cat-btn';
+    html += `<button class="${cls}" role="tab" onclick="setCat('${c.key}')">${c.emoji} ${c.label} <span class="cat-count">(${n})</span></button>`;
+  });
+  bar.innerHTML = html;
+}
+
+function setCat(c) {
+  activeCat = c;
+  buildCatBar();
+  renderCards();
+}
+
 function setMethod(m) {
   activeMethod = m;
 
@@ -3706,7 +3837,8 @@ function renderCards() {
   let visible = 0;
 
   recipes.forEach((r, index) => {
-    if (activeMethod !== 'all' && r.cookType !== activeMethod) return;
+    if (!searchQuery && activeCat !== 'all' && CATS[r.title] !== activeCat) return;
+    if (!searchQuery && activeMethod !== 'all' && r.cookType !== activeMethod) return;
     if (searchQuery) {
       const hay = (r.title + ' ' + r.cardTag + ' ' + r.cookType + ' ' +
         r.ingredients.map(function (s) { return s.group + ' ' + s.items.join(' '); }).join(' ') + ' ' +
@@ -3748,7 +3880,7 @@ function renderCards() {
     ? recipes.length + ' recipes'
     : visible + ' of ' + recipes.length + ' recipes';
   const meta = document.getElementById('search-meta');
-  if (meta) meta.textContent = (searchQuery || activeMethod !== 'all') ? ('Showing ' + visible + ' of ' + recipes.length + ' recipes') : '';
+  if (meta) meta.textContent = (searchQuery || activeMethod !== 'all' || activeCat !== 'all') ? ('Showing ' + visible + ' of ' + recipes.length + ' recipes') : '';
 }
 
 // ─────────────────────────────────────────────
@@ -4453,6 +4585,7 @@ function clearChecks() {
 }
 
 // Start on home
+buildCatBar();
 showHome();
 
 // v2: deep link — open a recipe directly from a shared #recipe-N link
