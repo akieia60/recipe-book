@@ -6,7 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="A.K.'s Eats" />
-  <link rel="apple-touch-icon" id="apple-icon" />
+  <link rel="icon" type="image/svg+xml" href="/images/aks-eats-logo.svg" />
+  <link rel="apple-touch-icon" href="/images/aks-eats-logo.svg" />
   <title>A.K.'s Eats &mdash; 16 Recipes: Prime Rib, Gumbo, Ribs, Mac &amp; Cheese</title>
   <meta name="description" content="A.K.'s Eats: 29 personal recipes &mdash; slow-braised chuck roast, steakhouse prime rib, dark roux Gulf seafood gumbo, charcoal ribs, creamy mac &amp; cheese, shrimp and grits, hot honey chicken sliders, hot honey lemon pepper wings, garlic parmesan wings, garlic-herb lamb chops, smothered oxtails, crispy-skin steelhead trout, jumbo crab-stuffed salmon, smothered chicken thighs, blackened chicken breast, brown butter whipped potatoes, hot honey Brussels sprouts, smoked turkey collard greens and Alabama cookie pudding. With shopping lists, a serving scaler, timers and grill tips." />
   <meta name="theme-color" content="#5c2e00" />
@@ -206,89 +207,6 @@
     }
   ]
 }
-  </script>
-  <script>
-    // Generates a beautiful navy + gold home screen icon
-    (function() {
-      const SIZE = 180;
-      const c = document.createElement('canvas');
-      c.width = c.height = SIZE;
-      const ctx = c.getContext('2d');
-
-      // ── Background: deep navy gradient ──
-      const bg = ctx.createLinearGradient(0, 0, SIZE, SIZE);
-      bg.addColorStop(0, '#0D1B36');
-      bg.addColorStop(1, '#162947');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, SIZE, SIZE);
-
-      // ── Outer gold border ──
-      ctx.strokeStyle = '#D4AF37';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(10, 10, SIZE - 20, SIZE - 20);
-
-      // ── Inner gold border (double-line effect) ──
-      ctx.strokeStyle = 'rgba(212,175,55,0.35)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(15, 15, SIZE - 30, SIZE - 30);
-
-      // ── Corner flourishes ──
-      const corners = [[18,18],[SIZE-18,18],[18,SIZE-18],[SIZE-18,SIZE-18]];
-      ctx.fillStyle = '#D4AF37';
-      corners.forEach(([x,y]) => {
-        ctx.beginPath();
-        ctx.arc(x, y, 3, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // ── Top ornament line ──
-      ctx.strokeStyle = '#D4AF37';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(40, 52); ctx.lineTo(SIZE-40, 52); ctx.stroke();
-
-      // ── Small diamond center of top line ──
-      ctx.save();
-      ctx.translate(SIZE/2, 52);
-      ctx.rotate(Math.PI/4);
-      ctx.fillStyle = '#D4AF37';
-      ctx.fillRect(-5, -5, 10, 10);
-      ctx.restore();
-
-      // ── "A.K.'s" small caps text ──
-      ctx.fillStyle = 'rgba(212,175,55,0.8)';
-      ctx.font = '500 13px Georgia';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText("A.K.'s", SIZE/2, 75);
-
-      // ── "Eats" main text ──
-      ctx.fillStyle = '#D4AF37';
-      ctx.font = 'italic bold 42px Georgia';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Eats', SIZE/2, 105);
-
-      // ── Bottom ornament line ──
-      ctx.strokeStyle = '#D4AF37';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(40, 130); ctx.lineTo(SIZE-40, 130); ctx.stroke();
-
-      // ── Small sprig dots below line ──
-      [SIZE/2 - 14, SIZE/2, SIZE/2 + 14].forEach((x, i) => {
-        ctx.beginPath();
-        ctx.arc(x, 130, i === 1 ? 3 : 2, 0, Math.PI * 2);
-        ctx.fillStyle = i === 1 ? '#D4AF37' : 'rgba(212,175,55,0.5)';
-        ctx.fill();
-      });
-
-      // ── Set as apple-touch-icon ──
-      document.getElementById('apple-icon').href = c.toDataURL('image/png');
-
-      // ── Also set as favicon ──
-      const fav = document.createElement('link');
-      fav.rel = 'icon'; fav.type = 'image/png';
-      fav.href = c.toDataURL('image/png');
-      document.head.appendChild(fav);
-    })();
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
