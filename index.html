@@ -6,8 +6,41 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="A.K.'s Eats" />
-  <link rel="icon" type="image/svg+xml" href="/images/aks-eats-logo.svg" />
-  <link rel="apple-touch-icon" href="/images/aks-eats-logo.svg" />
+  <link rel="icon" id="favicon-icon" type="image/svg+xml" href="/images/aks-eats-logo.svg" />
+  <link rel="apple-touch-icon" id="apple-icon" href="/images/aks-eats-logo.svg" />
+  <script>
+    // iOS Safari does not accept SVG apple-touch-icons (home screens get a
+    // placeholder letter instead), so render the approved logo SVG to a PNG
+    // at runtime and point both icon links at the PNG data URL. Desktop
+    // browsers keep using the static SVG links above if this fails.
+    (function () {
+      var done = false;
+      function upgradeIcon() {
+        if (done) return;
+        try {
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var canvas = document.createElement('canvas');
+              canvas.width = 512;
+              canvas.height = 512;
+              var ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, 512, 512);
+              var png = canvas.toDataURL('image/png');
+              var apple = document.getElementById('apple-icon');
+              var fav = document.getElementById('favicon-icon');
+              if (apple) apple.href = png;
+              if (fav) { fav.href = png; fav.type = 'image/png'; }
+              done = true;
+            } catch (e) { /* leave static SVG links as-is */ }
+          };
+          img.src = '/images/aks-eats-logo.svg';
+        } catch (e) { /* leave static SVG links as-is */ }
+      }
+      upgradeIcon();
+      window.addEventListener('load', upgradeIcon);
+    })();
+  </script>
   <title>A.K.'s Eats &mdash; 16 Recipes: Prime Rib, Gumbo, Ribs, Mac &amp; Cheese</title>
   <meta name="description" content="A.K.'s Eats: 29 personal recipes &mdash; slow-braised chuck roast, steakhouse prime rib, dark roux Gulf seafood gumbo, charcoal ribs, creamy mac &amp; cheese, shrimp and grits, hot honey chicken sliders, hot honey lemon pepper wings, garlic parmesan wings, garlic-herb lamb chops, smothered oxtails, crispy-skin steelhead trout, jumbo crab-stuffed salmon, smothered chicken thighs, blackened chicken breast, brown butter whipped potatoes, hot honey Brussels sprouts, smoked turkey collard greens and Alabama cookie pudding. With shopping lists, a serving scaler, timers and grill tips." />
   <meta name="theme-color" content="#5c2e00" />
