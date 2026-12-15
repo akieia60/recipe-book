@@ -4580,10 +4580,13 @@ function clearSteps() {
 // --- print / share ---
 // Print fix (Dec 14, 2026): window.print() on its own did nothing in the
 // iPhone home-screen app (iOS standalone web apps ignore window.print()).
-// Print now builds a clean, recipe-only print sheet and shows it as a print
+// Print builds a clean, recipe-only print sheet and shows it as a print
 // view: in a regular browser window.print() opens the print dialog with only
-// the sheet visible (see the @media print rules); in the home-screen app the
-// visible sheet IS the print view, and Share > Print prints just the recipe.
+// the sheet visible (see the @media print rules). In the home-screen app
+// there is no browser Share button and window.print() does nothing, so the
+// sheet's "Share / Save PDF" button (shareRecipePdf below) generates a PDF
+// and hands it to the Web Share API — its share sheet offers Print and
+// Save to Files.
 function cleanPrintClone(el) {
   const clone = el.cloneNode(true);
   clone.querySelectorAll('button, input, select, textarea, a').forEach(n => n.remove());
@@ -4600,9 +4603,10 @@ function printRecipe() {
   if (!sheet) { window.print(); return; }
   const safeTitle = r.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   sheet.innerHTML =
-    '<div class="print-toolbar"><button type="button" onclick="window.print()">&#128424; Print</button>' +
+    '<div class="print-toolbar"><button type="button" onclick="shareRecipePdf()">&#128228; Share / Save PDF</button>' +
+    '<button type="button" onclick="window.print()">&#128424; Print</button>' +
     '<button type="button" class="print-close" onclick="closePrintSheet()">&#10005; Close</button></div>' +
-    '<p class="print-hint">Clean print view &mdash; just this recipe. If the print screen doesn&rsquo;t open by itself, tap the <strong>Share</strong> button, then <strong>Print</strong>.</p>' +
+    '<p class="print-hint">In the home-screen app there&rsquo;s no browser Share button, so tap <strong>Share / Save PDF</strong> above &mdash; the share sheet that opens lets you choose <strong>Print</strong> or <strong>Save to Files</strong>. In a regular browser, the <strong>Print</strong> button works directly.</p>' +
     '<h1>' + safeTitle + '</h1>' +
     '<p class="print-brand">A.K.&rsquo;s Eats &mdash; aks-recipe-book.vercel.app</p>' +
     (scaleFactor !== 1 ? '<p class="print-scale">Quantities scaled &times;' + formatQty(scaleFactor) + '</p>' : '') +
@@ -4620,6 +4624,203 @@ function closePrintSheet() {
   document.body.classList.remove('printing-sheet');
 }
 window.addEventListener('afterprint', function () { document.body.classList.remove('printing-sheet'); });
+
+// --- recipe PDF + share (Dec 14, 2026, round 2) ---
+// Hand-rolled, dependency-free PDF writer (Helvetica, WinAnsi text) plus the
+// Web Share fallback chain used by the print sheet's "Share / Save PDF"
+// button: share the PDF file when the device supports it, else share the
+// recipe link, else download the PDF.
+function pdfSanitize(text) {
+  let s = String(text == null ? '' : text);
+  const FR = {'\u00bc': '1/4', '\u00bd': '1/2', '\u00be': '3/4', '\u2153': '1/3', '\u2154': '2/3', '\u215b': '1/8', '\u215c': '3/8', '\u215d': '5/8', '\u215e': '7/8'};
+  s = s.replace(/[\u00bc\u00bd\u00be\u2153\u2154\u215b\u215c\u215d\u215e]/g, function (c) { return FR[c]; });
+  // Map common punctuation to its WinAnsi byte so it renders in Helvetica.
+  const WIN = {'\u2018': '\u0091', '\u2019': '\u0092', '\u201c': '\u0093', '\u201d': '\u0094', '\u2013': '\u0096', '\u2014': '\u0097', '\u2026': '\u0085', '\u2022': '\u0095', '\u2122': '\u0099'};
+  s = s.replace(/[\u2018\u2019\u201c\u201d\u2013\u2014\u2026\u2022\u2122]/g, function (c) { return WIN[c]; });
+  s = s.replace(/\u00d7/g, 'x').replace(/\u2713/g, '').replace(/\u00a0/g, ' ');
+  // Anything still outside Latin-1 (emoji and other symbols) is dropped.
+  s = s.replace(/[^\u0000-\u00ff]/g, '');
+  return s.replace(/\s+/g, ' ').trim();
+}
+function pdfEscape(s) {
+  return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+function pdfTextWidth(s, size) {
+  let w = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charAt(i);
+    if ("iljtfI.,:;!' ".indexOf(c) >= 0) w += 0.30;
+    else if ('mwMW'.indexOf(c) >= 0) w += 0.86;
+    else if (c >= 'A' && c <= 'Z') w += 0.68;
+    else w += 0.52;
+  }
+  return w * size;
+}
+function pdfWrap(s, size, maxW) {
+  const words = s.split(' ');
+  const lines = [];
+  let line = '';
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (pdfTextWidth(test, size) <= maxW || !line) line = test;
+    else { lines.push(line); line = words[i]; }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+function buildRecipePdf(r) {
+  const PAGE_W = 612, PAGE_H = 792, M = 54, BOTTOM = 54;
+  const W = PAGE_W - 2 * M;
+  const pages = [];
+  let ops = [];
+  let y = PAGE_H - M;
+  function flush() { pages.push(ops.join('\n')); ops = []; y = PAGE_H - M; }
+  function need(h) { if (y - h < BOTTOM) flush(); }
+  function text(str, x, size, font, gray) {
+    ops.push('BT /' + font + ' ' + size + ' Tf ' + (gray ? '0.35 g ' : '0 g ') +
+      '1 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Tm (' + pdfEscape(str) + ') Tj ET');
+  }
+  function line(str, x, size, font, leading, gray) {
+    need(leading);
+    text(str, x, size, font, gray);
+    y -= leading;
+  }
+  function wrapped(str, x, size, font, leading, indent) {
+    const lines = pdfWrap(str, size, W - (indent || 0));
+    for (let i = 0; i < lines.length; i++) line(lines[i], x + (i === 0 ? 0 : (indent || 0)), size, font, leading);
+  }
+  function section(title) {
+    y -= 10; need(28);
+    text(title, M, 14, 'F2');
+    ops.push('0 g 1 w ' + M.toFixed(1) + ' ' + (y - 5).toFixed(1) + ' m ' + (PAGE_W - M).toFixed(1) + ' ' + (y - 5).toFixed(1) + ' l S');
+    y -= 25;
+  }
+  function group(name) {
+    y -= 4; need(18);
+    text(name, M, 11.5, 'F2');
+    y -= 16;
+  }
+  function shopItem(str) {
+    const lines = pdfWrap(str, 11, W - 16);
+    for (let i = 0; i < lines.length; i++) {
+      need(15);
+      if (i === 0) ops.push('0 g 0.8 w ' + M.toFixed(1) + ' ' + (y - 2).toFixed(1) + ' 8 8 re S');
+      text(lines[i], M + 16, 11, 'F1');
+      y -= 15;
+    }
+  }
+  function bulletItem(str) {
+    const lines = pdfWrap(str, 11, W - 14);
+    for (let i = 0; i < lines.length; i++) {
+      need(15);
+      if (i === 0) text('\u0095', M + 2, 11, 'F1');
+      text(lines[i], M + 14, 11, 'F1');
+      y -= 15;
+    }
+  }
+  function step(n, str) {
+    const lines = pdfWrap(str, 11, W - 22);
+    for (let i = 0; i < lines.length; i++) {
+      need(15);
+      if (i === 0) text(n + '.', M, 11, 'F2');
+      text(lines[i], M + 22, 11, 'F1');
+      y -= 15;
+    }
+    y -= 3;
+  }
+
+  wrapped(pdfSanitize(r.title), M, 20, 'F2', 24);
+  line(pdfSanitize('A.K.\u2019s Eats \u2014 aks-recipe-book.vercel.app'), M, 10, 'F1', 18, true);
+  if (scaleFactor !== 1) {
+    line(pdfSanitize('Quantities scaled \u00d7' + formatQty(scaleFactor) + ' \u2014 package sizes in parentheses stay as-is.'), M, 11, 'F1', 15);
+  }
+  section('Shopping List');
+  (r.shopping || []).forEach(function (sec) {
+    group(pdfSanitize(sec.group));
+    (sec.items || []).forEach(function (it) { shopItem(pdfSanitize(scaleQtyText(it, scaleFactor))); });
+    y -= 4;
+  });
+  section('Ingredients');
+  (r.ingredients || []).forEach(function (sec) {
+    group(pdfSanitize(sec.group));
+    (sec.items || []).forEach(function (it) { bulletItem(pdfSanitize(scaleQtyText(it, scaleFactor))); });
+    y -= 4;
+  });
+  section('Instructions');
+  (r.steps || []).forEach(function (s, i) { step(i + 1, pdfSanitize(s)); });
+  if (r.note) { y -= 4; wrapped(pdfSanitize('Note: ' + r.note), M, 11, 'F3', 15); }
+  flush();
+
+  // Assemble the file: objects 1-5 are catalog/pages/fonts, then a
+  // page object + content stream pair per page.
+  const objs = [];
+  const kids = [];
+  for (let i = 0; i < pages.length; i++) kids.push((6 + i * 2) + ' 0 R');
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objs[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+  for (let i = 0; i < pages.length; i++) {
+    objs[6 + i * 2] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ' + (7 + i * 2) + ' 0 R >>';
+    objs[7 + i * 2] = pages[i];
+  }
+  const total = 5 + pages.length * 2;
+  const bytes = [];
+  function pushStr(s) { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i) & 0xff); }
+  const offsets = [0];
+  pushStr('%PDF-1.4\n');
+  for (let n = 1; n <= total; n++) {
+    offsets[n] = bytes.length;
+    pushStr(n + ' 0 obj\n');
+    if (n >= 7 && n % 2 === 1) {
+      pushStr('<< /Length ' + objs[n].length + ' >>\nstream\n');
+      pushStr(objs[n]);
+      pushStr('\nendstream');
+    } else {
+      pushStr(objs[n]);
+    }
+    pushStr('\nendobj\n');
+  }
+  const xrefPos = bytes.length;
+  let xref = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+  for (let n = 1; n <= total; n++) xref += ('0000000000' + offsets[n]).slice(-10) + ' 00000 n \n';
+  pushStr(xref);
+  pushStr('trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF');
+  return new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
+}
+function shareRecipePdf() {
+  const r = recipes[activeRecipe];
+  if (!r) return;
+  let blob = null;
+  try { blob = buildRecipePdf(r); } catch (e) { blob = null; }
+  const fname = 'AKs-Eats-' + r.title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.pdf';
+  function ignore(p) { if (p && p.catch) p.catch(function () {}); }
+  if (blob && typeof File !== 'undefined') {
+    let file = null;
+    try { file = new File([blob], fname, { type: 'application/pdf' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      ignore(navigator.share({ files: [file], title: r.title }));
+      return;
+    }
+  }
+  if (navigator.share) {
+    ignore(navigator.share({
+      title: r.title,
+      text: 'A.K.\u2019s Eats \u2014 ' + r.title,
+      url: location.href.split('#')[0] + '#recipe-' + activeRecipe
+    }));
+    return;
+  }
+  if (blob) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 4000);
+  }
+}
 function copyRecipeLink(btn) {
   const url = location.href.split('#')[0] + '#recipe-' + activeRecipe;
   function done() {
